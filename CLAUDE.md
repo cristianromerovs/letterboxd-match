@@ -55,7 +55,7 @@ La fuente de verdad del producto es [docs/Instrucciones-proyecto-Letterboxd-Matc
 
 ## Variables de entorno
 
-Ver `.env.example`. Los valores reales van en `.env.local` (ignorado por git).
+Ver `.env.example`. Los valores reales van en `.env` (ignorado por git). Nunca leas ni muestres su contenido.
 
 ## Comandos
 

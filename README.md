@@ -12,7 +12,7 @@ Next.js 16 (App Router, JavaScript) · Tailwind CSS v4 · Supabase · Vercel
 
 ```bash
 npm install
-cp .env.example .env.local   # completar los valores
+cp .env.example .env         # completar los valores
 npm run dev                  # http://localhost:3000
 ```
 

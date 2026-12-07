@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:check": "node --env-file=.env scripts/check-supabase.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
