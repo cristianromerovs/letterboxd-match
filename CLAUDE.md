@@ -13,6 +13,7 @@ La fuente de verdad del producto es [docs/Instrucciones-proyecto-Letterboxd-Matc
 - Prioridad: **simplicidad**. Es un MVP; evita la sobreingeniería, pero mantén los límites entre módulos limpios para poder escalar.
 - No agregues dependencias sin consultarlo.
 - Commits solo cuando se pidan.
+- **Estado del proyecto:** al iniciar una sesión, lee [docs/STATUS.md](docs/STATUS.md). Al terminar un paso o tomar una decisión nueva, actualízalo (progreso, decisiones, pendientes y fecha).
 
 ## Stack [DECIDIDO]
 
