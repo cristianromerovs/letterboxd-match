@@ -230,18 +230,20 @@ Una tabla `matches` (nombre orientativo):
 
 ## 11. Checklist de aceptación del MVP
 
-- [ ] Ingreso de dos usernames de Letterboxd sin necesidad de cuenta propia.
-- [ ] Se muestra username, nombre visible y avatar para confirmar cada perfil.
-- [ ] Solo funciona con watchlists públicas; los errores muestran un mensaje claro y no generan match parcial.
-- [ ] El match muestra solo películas presentes en ambas watchlists.
-- [ ] Carrusel horizontal con portada, título, año y rating general, ordenado por rating descendente.
-- [ ] Clic en una card abre el enlace de la película en Letterboxd.
-- [ ] Con coincidencias: se guarda el snapshot, se genera UUID v4 en el backend y se entrega una URL copiable.
-- [ ] Sin coincidencias: se muestra "No encontramos películas en común entre estos usuarios.", sin URL ni snapshot, con opción de volver a buscar.
-- [ ] La URL abre el snapshot guardado sin login y sin reconsultar Letterboxd.
-- [ ] Favoritos individuales en `localStorage`: agregar, quitar y usar para un nuevo match.
-- [ ] Diseño mobile-first y responsive en todos los tamaños.
-- [ ] Stack: Next.js (JavaScript, sin TypeScript) + Route Handlers + Supabase + Vercel.
+> Última revisión: **2026-12-09** (pasos 1 a 7 hechos). Detalle del avance en [STATUS.md](STATUS.md).
+
+- [x] Ingreso de dos usernames de Letterboxd sin necesidad de cuenta propia.
+- [x] Se muestra username, nombre visible y avatar para confirmar cada perfil.
+- [ ] Solo funciona con watchlists públicas; los errores muestran un mensaje claro y no generan match parcial. — *Parcial: mensajes claros por perfil y sin match parcial ya funcionan; falta el pulido del paso 9 y probar una watchlist privada real.*
+- [x] El match muestra solo películas presentes en ambas watchlists.
+- [x] Carrusel horizontal con portada, título, año y rating general, ordenado por rating descendente.
+- [x] Clic en una card abre el enlace de la película en Letterboxd.
+- [x] Con coincidencias: se guarda el snapshot, se genera UUID v4 en el backend y se entrega una URL copiable.
+- [ ] Sin coincidencias: se muestra "No encontramos películas en común entre estos usuarios.", sin URL ni snapshot, con opción de volver a buscar. — *Parcial: el texto exacto se muestra y no se guarda nada; falta la acción "volver a buscar" (paso 9) y probarlo con dos usuarios reales sin coincidencias.*
+- [x] La URL abre el snapshot guardado sin login y sin reconsultar Letterboxd. — *Verificado en local; en producción, cuando se suba el paso 7.*
+- [ ] Favoritos individuales en `localStorage`: agregar, quitar y usar para un nuevo match. — *Pendiente: paso 8.*
+- [ ] Diseño mobile-first y responsive en todos los tamaños. — *Parcial: revisado en móvil (390 px) y escritorio (1440 px); falta la revisión completa del paso 10 (tablet incluida).*
+- [x] Stack: Next.js (JavaScript, sin TypeScript) + Route Handlers + Supabase + Vercel.
 
 ---
 
