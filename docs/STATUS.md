@@ -6,8 +6,8 @@
 
 ## Resumen
 
-- **Hecho:** pasos 1 a 6 (commits `7201cff` y `654e31c`; paso 6 sin commit aún). Backend probado en local y **en producción**; pantalla inicial probada en local (móvil y escritorio).
-- **Próximo:** paso 7 (página de resultado `/[uuid]` con carrusel).
+- **Hecho:** pasos 1 a 7 (commits `7201cff`, `654e31c`, `535265f`; paso 7 sin commit aún). Flujo completo probado en local: búsqueda → `/[uuid]` con carrusel.
+- **Próximo:** paso 8 (favoritos con `localStorage`).
 
 ## Progreso por paso
 
@@ -21,8 +21,8 @@ Orden tomado de la sección 10 de las instrucciones.
 | 4 | Lógica de matching (intersección + orden por rating desc.) | ✅ Hecho |
 | 5 | `POST /api/matches` y `GET /api/matches/[id]` | ✅ Hecho |
 | 6 | Pantalla inicial mobile-first (usuarios + confirmación de perfil) | ✅ Hecho |
-| 7 | Página de resultado: carrusel + copiar enlace | ⏳ Siguiente |
-| 8 | Favoritos con `localStorage` | ⏳ |
+| 7 | Página de resultado: carrusel + copiar enlace | ✅ Hecho |
+| 8 | Favoritos con `localStorage` | ⏳ Siguiente |
 | 9 | Manejo de errores y estado vacío | ⏳ |
 | 10 | Revisión responsive y prueba del flujo completo | ⏳ |
 
@@ -58,6 +58,11 @@ Orden tomado de la sección 10 de las instrucciones.
 | [src/components/AmbientBackground.js](../src/components/AmbientBackground.js) | Fondo fijo con luces difusas (ámbar, rosa, índigo) + viñeta. Va en el layout. |
 | [src/components/MatchForm.js](../src/components/MatchForm.js) | Formulario de la pantalla inicial: envía a `POST /api/matches`, navega a `/<uuid>`, muestra errores por campo o generales y el texto de "sin coincidencias". |
 | [src/components/UserField.js](../src/components/UserField.js) | Campo de usuario con confirmación de perfil (debounce 600 ms, cancela peticiones anteriores, caché en memoria). Estados: vacío, inválido, cargando (skeleton), encontrado, error. |
+| [src/app/[id]/page.js](../src/app/[id]/page.js) | Resultado del match: lee `getMatch(id)` directo (Server Component), dentro de `<Suspense>` con esqueleto. Usernames, cantidad, carrusel, copiar enlace, fecha del snapshot. |
+| [src/app/[id]/not-found.js](../src/app/[id]/not-found.js) | "Match no encontrado" con botón al inicio. |
+| [src/components/MovieCarousel.js](../src/components/MovieCarousel.js) | Carrusel con scroll nativo + `scroll-snap`, sin librería. Flechas solo con puntero fino (mouse/trackpad); en táctil se ocultan. En escritorio se alinea con el contenido y ocupa todo el ancho. |
+| [src/components/MovieCard.js](../src/components/MovieCard.js) | Card: póster (`<img>` lazy), chip de rating translúcido, título y año. Abre Letterboxd en otra pestaña. |
+| [src/components/CopyLinkButton.js](../src/components/CopyLinkButton.js) | Copia `location.href` con `navigator.clipboard`; muestra "¡Enlace copiado!" o un aviso si falla. |
 | [scripts/check-supabase.mjs](../scripts/check-supabase.mjs) | `npm run db:check`: valida la conexión y la tabla sin mostrar las credenciales. |
 | [.env.example](../.env.example) | Variables necesarias. Los valores reales van en `.env`, que git ignora. |
 
@@ -98,6 +103,10 @@ Se suman a las marcadas como [DECIDIDO] en las instrucciones.
 | Confirmación de perfil mientras se escribe (debounce 600 ms) | Elegido por el usuario. |
 | Botón "Buscar" habilitado con ambos campos llenos | La confirmación es informativa; los errores del POST se muestran en el campo que falló. |
 | Componentes en `src/components/` | Supuesto simple. |
+| Carrusel con CSS scroll-snap, sin librería; flechas solo con `(hover: hover) and (pointer: fine)` | Propuesta aprobada. Cero dependencias; táctil nativo en móvil. |
+| Rating mostrado con 1 decimal y coma (`4,4`), en un chip sobre el póster; sin rating → `–` | Supuesto: igual que el estilo de Letterboxd. El orden usa el valor exacto. |
+| `/[id]` lee el snapshot sin caché (`getMatch` directo, sin `use cache`) | Lo más simple. Los snapshots no cambian, así que se puede cachear más adelante si hace falta. |
+| Las cards abren Letterboxd en otra pestaña (`target="_blank"`) | El match sigue abierto en la app (F4). |
 | Avatar: `<img>` simple (sin `next/image`), agrandado a 144 px en el parser | Letterboxd/Gravatar ya lo entregan redimensionado; evita la cuota de optimización de imágenes de Vercel Hobby. Se desactiva `@next/next/no-img-element` solo en esa línea. |
 | Secret key solo en el servidor; RLS activado sin políticas | Solo el backend toca la tabla, y con la key pública no hay acceso. |
 | Backend solo con `select` + `insert` sobre `matches` | Los snapshots son estáticos y permanentes: no se editan ni se borran. |
@@ -115,6 +124,7 @@ Se suman a las marcadas como [DECIDIDO] en las instrucciones.
 - **Letterboxd + Cloudflare (dic. 2026):** `/<usuario>/` y `/film/<slug>/json/` → 403 (desafío JS). `/<usuario>/watchlist/`, `/page/N/` y `/film/<slug>/` → 200. Usuario inexistente → 404 en la watchlist. 28 películas por página. En local: watchlist de 598 películas en ~1,4 s; 30 detalles en ~1,9 s; `POST /api/matches` real (cromerovs × oh_calamity, 24 coincidencias) en ~3,9 s.
 - **`server-only` lo provee Next**, no está en `node_modules`: los módulos que lo importan no se pueden cargar con Node puro (por eso los tests apuntan a `parse.js`).
 - **Capturas sin dependencias:** Chrome headless + protocolo DevTools con el `WebSocket` nativo de Node 23 (script en el scratchpad de la sesión). Sirve para revisar la UI en móvil/escritorio sin sumar Playwright.
+- **`notFound()` dentro de `<Suspense>`:** como el esqueleto ya se envió, un UUID inexistente responde HTTP **200** (con la UI de no encontrado y `noindex`), no 404. Aceptable para el MVP.
 - **Vercel:** cualquier cambio en las variables de entorno requiere un Redeploy, y las `NEXT_PUBLIC_*` se incrustan en el código durante el build.
 
 ## Pendientes inmediatos
@@ -124,29 +134,23 @@ Se suman a las marcadas como [DECIDIDO] en las instrucciones.
 - [x] **Dominio de producción de Vercel:** `https://letterboxd-match-jxyd.vercel.app`. Las URLs de cada deploy (`letterboxd-match-jxyd-<hash>.vercel.app`) tienen Vercel Authentication y dan 302 sin sesión. `letterboxd-match.vercel.app` **no** es nuestro.
 - [x] **Probado en producción (2026-12-09):** `GET /api/letterboxd/cromerovs` 200; `POST /api/matches` 201 con 24 coincidencias en ~3,7 s. Cloudflare no bloquea a Vercel por ahora.
 
-## Próximo paso: paso 7, página de resultado
+## Próximo paso: paso 8, favoritos
 
-`/[uuid]`: lee el snapshot con `getMatch(id)` (Server Component, sin pasar por la API), muestra ambos usernames, cantidad de coincidencias, carrusel horizontal de cards (póster, título, año, rating) que abren Letterboxd en otra pestaña, y botón para copiar el enlace. UUID inexistente → "match no encontrado" con acceso al inicio. *A consultar:* estilo del carrusel (CSS scroll-snap sin librería, recomendado), flechas en escritorio, formato del rating y si se cachea `getMatch` con `use cache`.
+Favoritos individuales en `localStorage`: estrella en cada campo de usuario para agregar/quitar, lista de favoritos debajo del formulario y selección de dos favoritos para un match rápido. Se guardan username, nombre visible y avatar (los del perfil confirmado). *A consultar:* cómo se elige un favorito para cada campo (tocar el favorito llena el primer campo vacío, recomendado) y el diseño de la lista.
 
-**Datos de prueba:** usuarios `cromerovs` y `oh_calamity` (24 coincidencias). Filas de prueba en `matches` (2026-12-09): `01f04e62-c3b0-4ee7-a851-644b74505db4` (local), `e4215acc-d080-43f0-99a1-46bb860d2f7e` (producción) `ca460c15-380b-42df-a2e5-e106e61ecc77` (local, desde la UI), `732ec04e-1273-4a40-847b-1633e4179cf4` y `29391854-8e1d-4435-a883-fe4c5c9a500b` (local, pruebas manuales). Borrar desde el SQL Editor si se quiere limpiar.
+**Datos de prueba:** usuarios `cromerovs` y `oh_calamity` (24 coincidencias). Filas de prueba en `matches` (2026-12-09): `01f04e62-c3b0-4ee7-a851-644b74505db4` (local), `e4215acc-d080-43f0-99a1-46bb860d2f7e` (producción), `ca460c15-380b-42df-a2e5-e106e61ecc77` (local, desde la UI), `732ec04e-1273-4a40-847b-1633e4179cf4` y `29391854-8e1d-4435-a883-fe4c5c9a500b` (local, pruebas manuales). Borrar desde el SQL Editor si se quiere limpiar.
 
-**Pendientes del paso 6 (no bloquean):**
-- Estrella de favorito en cada campo y lista de favoritos: paso 8.
-- El estado "sin coincidencias" ya muestra el texto exacto; la acción "volver a buscar" y el pulido de errores quedan para el paso 9.
-
-**Pendientes del paso 5 (no bloquean):**
-- `getMatch` se podría cachear con `use cache` (los snapshots no cambian). Evaluar en el paso 7, cuando la página `/[uuid]` lo use.
-- Hasta el paso 7 la URL devuelta (`/<uuid>`) da 404: la página aún no existe.
+**Pendientes (no bloquean):**
+- La acción "volver a buscar" en el estado sin coincidencias y el pulido de errores (incluido un `error.js` para fallas de la base): paso 9.
+- Metadata dinámica de `/[uuid]` (título con los usernames al compartir el enlace): opcional, no está en el MVP.
 
 **Pendientes conocidos del módulo (no bloquean):**
 - Watchlist **privada**: no hubo un caso real para probar. Si la página no tiene la estructura esperada → `WATCHLIST_UNAVAILABLE`. Si Letterboxd la mostrara como lista vacía, se vería como "sin coincidencias". Revisar cuando aparezca un caso.
-- **Watchlists muy grandes** (miles de películas = decenas de páginas): sin límite por ahora. Evaluar `maxDuration` en el paso 5.
+- **Watchlists muy grandes** (miles de películas = decenas de páginas): sin límite; `POST /api/matches` tiene `maxDuration = 60`.
 - Si Letterboxd cambia el HTML: descargar páginas nuevas a `__fixtures__/`, correr `npm test` y ajustar `parse.js`.
 
 ## Pasos siguientes (resumen)
 
-- **6. Pantalla inicial:** dos campos de usuario con confirmación de perfil y `GET /api/letterboxd/[username]`. *A consultar:* diseño visual y comportamiento de la confirmación (al salir del campo, con debounce o con un botón).
-- **7. Resultado `/[uuid]`:** carrusel horizontal, cards que abren Letterboxd y botón para copiar el enlace. *A consultar:* el estilo del carrusel (CSS scroll-snap o una librería).
 - **8. Favoritos:** en `localStorage`, para agregar, quitar y seleccionar dos perfiles.
 - **9. Errores y estado vacío:** según la sección 6 de las instrucciones. Mostrar el texto exacto "No encontramos películas en común entre estos usuarios.".
 - **10. QA:** revisión responsive en móvil, tablet y escritorio, y prueba del flujo completo en producción.
