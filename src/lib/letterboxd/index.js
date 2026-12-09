@@ -1,5 +1,6 @@
 import "server-only";
 import { LETTERBOXD_ORIGIN, parseFilmPage, parseWatchlistPage } from "./parse.js";
+import { parseUsername } from "./username.js";
 
 // Interfaz pública del módulo de Letterboxd. El resto de la app solo usa estas funciones
 // y nunca conoce URLs, HTML ni selectores de Letterboxd.
@@ -32,15 +33,12 @@ export class LetterboxdError extends Error {
 }
 
 /**
- * Normaliza lo que escribe el usuario: quita espacios y un "@" inicial, y pasa a minúsculas.
+ * Normaliza lo que escribe el usuario (username, "@usuario" o URL del perfil; ver parseUsername).
  * Lanza INVALID_USERNAME si no parece un username de Letterboxd (letras, números y guion bajo).
  */
 export function normalizeUsername(input) {
-  const username = String(input ?? "")
-    .trim()
-    .replace(/^@/, "")
-    .toLowerCase();
-  if (!/^[a-z0-9_]{1,30}$/.test(username)) {
+  const username = parseUsername(input);
+  if (!username) {
     throw new LetterboxdError(
       ERROR_CODES.INVALID_USERNAME,
       `"${String(input ?? "").trim()}" no es un nombre de usuario válido de Letterboxd.`,

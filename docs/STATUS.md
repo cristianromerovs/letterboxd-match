@@ -6,8 +6,8 @@
 
 ## Resumen
 
-- **Hecho:** pasos 1 a 5 (paso 3 en commit `7201cff`). Flujo completo del backend probado en local con usuarios reales.
-- **Próximo:** verificar en Vercel (falta el dominio) y paso 6 (pantalla inicial).
+- **Hecho:** pasos 1 a 6 (commits `7201cff` y `654e31c`; paso 6 sin commit aún). Backend probado en local y **en producción**; pantalla inicial probada en local (móvil y escritorio).
+- **Próximo:** paso 7 (página de resultado `/[uuid]` con carrusel).
 
 ## Progreso por paso
 
@@ -20,8 +20,8 @@ Orden tomado de la sección 10 de las instrucciones.
 | 3 | Módulo aislado de Letterboxd (perfil + watchlist) | ✅ Hecho |
 | 4 | Lógica de matching (intersección + orden por rating desc.) | ✅ Hecho |
 | 5 | `POST /api/matches` y `GET /api/matches/[id]` | ✅ Hecho |
-| 6 | Pantalla inicial mobile-first (usuarios + confirmación de perfil) | ⏳ Siguiente |
-| 7 | Página de resultado: carrusel + copiar enlace | ⏳ |
+| 6 | Pantalla inicial mobile-first (usuarios + confirmación de perfil) | ✅ Hecho |
+| 7 | Página de resultado: carrusel + copiar enlace | ⏳ Siguiente |
 | 8 | Favoritos con `localStorage` | ⏳ |
 | 9 | Manejo de errores y estado vacío | ⏳ |
 | 10 | Revisión responsive y prueba del flujo completo | ⏳ |
@@ -46,6 +46,7 @@ Orden tomado de la sección 10 de las instrucciones.
 | [supabase/migrations/0002_grant_matches_service_role.sql](../supabase/migrations/0002_grant_matches_service_role.sql) | `GRANT select, insert` a `service_role` y `REVOKE` a `anon`/`authenticated`. ✅ Aplicada |
 | [src/lib/letterboxd/index.js](../src/lib/letterboxd/index.js) | Interfaz pública del módulo: `getProfile`, `getWatchlist`, `getFilmDetails`, `normalizeUsername`, `LetterboxdError` + `ERROR_CODES`. Hace los fetch (UA propio, timeout de 10 s, 5 en paralelo). |
 | [src/lib/letterboxd/parse.js](../src/lib/letterboxd/parse.js) | Funciones puras de parseo (cheerio). Único archivo que conoce selectores de Letterboxd. |
+| [src/lib/letterboxd/username.js](../src/lib/letterboxd/username.js) | `parseUsername(input)`: pura y sin código de servidor, se usa también en el navegador. Acepta username, `@usuario` y URL del perfil/watchlist. |
 | [src/lib/letterboxd/parse.test.js](../src/lib/letterboxd/parse.test.js) | Tests del parser con páginas reales guardadas en `__fixtures__/` (excluidas de Prettier). |
 | [src/app/api/letterboxd/[username]/route.js](../src/app/api/letterboxd/[username]/route.js) | `GET`: perfil para confirmar identidad. Se adelantó del paso 6 para probar el scraping desde Vercel. |
 | [src/lib/matching/index.js](../src/lib/matching/index.js) | Funciones puras `intersectFilms(a, b)` (por `id`) y `sortByRating(films)`. Tests en `index.test.js`. |
@@ -53,6 +54,10 @@ Orden tomado de la sección 10 de las instrucciones.
 | [src/lib/api/errors.js](../src/lib/api/errors.js) | `errorResponse` y `handleApiError`: formato común de errores y tabla código → HTTP. |
 | [src/app/api/matches/route.js](../src/app/api/matches/route.js) | `POST`: crea el match. `maxDuration = 60`. |
 | [src/app/api/matches/[id]/route.js](../src/app/api/matches/[id]/route.js) | `GET`: snapshot por UUID. |
+| [src/app/globals.css](../src/app/globals.css) | Tema oscuro fijo y utilidades `glass` (panel de vidrio) y `glass-inset` (campos). |
+| [src/components/AmbientBackground.js](../src/components/AmbientBackground.js) | Fondo fijo con luces difusas (ámbar, rosa, índigo) + viñeta. Va en el layout. |
+| [src/components/MatchForm.js](../src/components/MatchForm.js) | Formulario de la pantalla inicial: envía a `POST /api/matches`, navega a `/<uuid>`, muestra errores por campo o generales y el texto de "sin coincidencias". |
+| [src/components/UserField.js](../src/components/UserField.js) | Campo de usuario con confirmación de perfil (debounce 600 ms, cancela peticiones anteriores, caché en memoria). Estados: vacío, inválido, cargando (skeleton), encontrado, error. |
 | [scripts/check-supabase.mjs](../scripts/check-supabase.mjs) | `npm run db:check`: valida la conexión y la tabla sin mostrar las credenciales. |
 | [.env.example](../.env.example) | Variables necesarias. Los valores reales van en `.env`, que git ignora. |
 
@@ -88,7 +93,12 @@ Se suman a las marcadas como [DECIDIDO] en las instrucciones.
 | Snapshot: `username_a/b` = username canónico; `movies` = `[{ id, title, year, posterUrl, rating, url }]` ya ordenado | Solo datos públicos de las películas. |
 | `GET /api/matches/[id]`: id que no es UUID v4 → 404 sin consultar la base | Evita el error de sintaxis de Postgres con ids inválidos. |
 | Matching en `src/lib/matching/`; películas sin rating al final; empates por título (`localeCompare` es) | Orden determinista. Se intersecta antes de pedir detalles, y se ordena después. |
-| Username: se quita `@` inicial y se pasa a minúsculas; válido `[a-z0-9_]{1,30}` | Evita inyección en la URL y acepta "@Usuario". |
+| Username: se quita `@` inicial y se pasa a minúsculas; válido `[a-z0-9_]{1,30}`. También se acepta la URL del perfil (`letterboxd.com/usuario/...`) | Evita inyección en la URL; cómodo en móvil, donde se copia el enlace. |
+| Estilo visual: oscuro "cine" + vidrio translúcido inspirado en iOS; acento ámbar; tema oscuro fijo (sin modo claro) | Elegido por el usuario. Propio, sin marca ni colores de Letterboxd. |
+| Confirmación de perfil mientras se escribe (debounce 600 ms) | Elegido por el usuario. |
+| Botón "Buscar" habilitado con ambos campos llenos | La confirmación es informativa; los errores del POST se muestran en el campo que falló. |
+| Componentes en `src/components/` | Supuesto simple. |
+| Avatar: `<img>` simple (sin `next/image`), agrandado a 144 px en el parser | Letterboxd/Gravatar ya lo entregan redimensionado; evita la cuota de optimización de imágenes de Vercel Hobby. Se desactiva `@next/next/no-img-element` solo en esa línea. |
 | Secret key solo en el servidor; RLS activado sin políticas | Solo el backend toca la tabla, y con la key pública no hay acceso. |
 | Backend solo con `select` + `insert` sobre `matches` | Los snapshots son estáticos y permanentes: no se editan ni se borran. |
 | Migraciones SQL versionadas en `supabase/migrations/`, ejecutadas a mano en el SQL Editor | El esquema queda en el repo sin sumar el Supabase CLI. Nunca se edita una migración ya aplicada: se crea una nueva. |
@@ -104,20 +114,25 @@ Se suman a las marcadas como [DECIDIDO] en las instrucciones.
 - **Vercel:** importar el repo desde la lista de repositorios (Add New → Project). Pegar la URL da "repository couldn't be found".
 - **Letterboxd + Cloudflare (dic. 2026):** `/<usuario>/` y `/film/<slug>/json/` → 403 (desafío JS). `/<usuario>/watchlist/`, `/page/N/` y `/film/<slug>/` → 200. Usuario inexistente → 404 en la watchlist. 28 películas por página. En local: watchlist de 598 películas en ~1,4 s; 30 detalles en ~1,9 s; `POST /api/matches` real (cromerovs × oh_calamity, 24 coincidencias) en ~3,9 s.
 - **`server-only` lo provee Next**, no está en `node_modules`: los módulos que lo importan no se pueden cargar con Node puro (por eso los tests apuntan a `parse.js`).
+- **Capturas sin dependencias:** Chrome headless + protocolo DevTools con el `WebSocket` nativo de Node 23 (script en el scratchpad de la sesión). Sirve para revisar la UI en móvil/escritorio sin sumar Playwright.
 - **Vercel:** cualquier cambio en las variables de entorno requiere un Redeploy, y las `NEXT_PUBLIC_*` se incrustan en el código durante el build.
 
 ## Pendientes inmediatos
 
 - [x] **Rotar `SUPABASE_SECRET_KEY`**, que quedó expuesta en una selección del IDE. Rotada el 2026-12-07; `npm run db:check` OK con la key nueva.
 - [x] **Agregar `NEXT_PUBLIC_SITE_URL`.** Hecho el 2026-12-07. En el paso 5 se reemplazó por el origen de la petición: ya no se usa y se puede borrar de Vercel.
-- [ ] **Anotar aquí el dominio de producción de Vercel:** `https://________.vercel.app` (ojo: `letterboxd-match.vercel.app` **no** es nuestro; redirige a otro proyecto).
-- [ ] **Probar en producción** `GET https://<dominio>/api/letterboxd/<usuario>`. Si da 503 `BLOCKED`, Cloudflare bloquea las IPs de Vercel y hay que replantear la estrategia antes de seguir.
+- [x] **Dominio de producción de Vercel:** `https://letterboxd-match-jxyd.vercel.app`. Las URLs de cada deploy (`letterboxd-match-jxyd-<hash>.vercel.app`) tienen Vercel Authentication y dan 302 sin sesión. `letterboxd-match.vercel.app` **no** es nuestro.
+- [x] **Probado en producción (2026-12-09):** `GET /api/letterboxd/cromerovs` 200; `POST /api/matches` 201 con 24 coincidencias en ~3,7 s. Cloudflare no bloquea a Vercel por ahora.
 
-## Próximo paso: paso 6, pantalla inicial
+## Próximo paso: paso 7, página de resultado
 
-Dos campos de usuario con confirmación de perfil vía `GET /api/letterboxd/[username]`, botón "Buscar películas en común" que llama a `POST /api/matches`. *A consultar:* diseño visual, cuándo se confirma el perfil (al salir del campo, con debounce o con botón) y si se acepta pegar la URL del perfil (`https://letterboxd.com/usuario/`) además del username.
+`/[uuid]`: lee el snapshot con `getMatch(id)` (Server Component, sin pasar por la API), muestra ambos usernames, cantidad de coincidencias, carrusel horizontal de cards (póster, título, año, rating) que abren Letterboxd en otra pestaña, y botón para copiar el enlace. UUID inexistente → "match no encontrado" con acceso al inicio. *A consultar:* estilo del carrusel (CSS scroll-snap sin librería, recomendado), flechas en escritorio, formato del rating y si se cachea `getMatch` con `use cache`.
 
-**Datos de prueba:** usuarios `cromerovs` y `oh_calamity` (24 coincidencias). Fila de prueba en `matches`: `01f04e62-c3b0-4ee7-a851-644b74505db4` (creada el 2026-12-09; borrar desde el SQL Editor si se quiere limpiar).
+**Datos de prueba:** usuarios `cromerovs` y `oh_calamity` (24 coincidencias). Filas de prueba en `matches` (2026-12-09): `01f04e62-c3b0-4ee7-a851-644b74505db4` (local), `e4215acc-d080-43f0-99a1-46bb860d2f7e` (producción) `ca460c15-380b-42df-a2e5-e106e61ecc77` (local, desde la UI), `732ec04e-1273-4a40-847b-1633e4179cf4` y `29391854-8e1d-4435-a883-fe4c5c9a500b` (local, pruebas manuales). Borrar desde el SQL Editor si se quiere limpiar.
+
+**Pendientes del paso 6 (no bloquean):**
+- Estrella de favorito en cada campo y lista de favoritos: paso 8.
+- El estado "sin coincidencias" ya muestra el texto exacto; la acción "volver a buscar" y el pulido de errores quedan para el paso 9.
 
 **Pendientes del paso 5 (no bloquean):**
 - `getMatch` se podría cachear con `use cache` (los snapshots no cambian). Evaluar en el paso 7, cuando la página `/[uuid]` lo use.
@@ -125,7 +140,6 @@ Dos campos de usuario con confirmación de perfil vía `GET /api/letterboxd/[use
 
 **Pendientes conocidos del módulo (no bloquean):**
 - Watchlist **privada**: no hubo un caso real para probar. Si la página no tiene la estructura esperada → `WATCHLIST_UNAVAILABLE`. Si Letterboxd la mostrara como lista vacía, se vería como "sin coincidencias". Revisar cuando aparezca un caso.
-- **Avatar** de 48 px (el que trae la watchlist). Puede verse borroso en pantallas retina; se evalúa en el paso 6.
 - **Watchlists muy grandes** (miles de películas = decenas de páginas): sin límite por ahora. Evaluar `maxDuration` en el paso 5.
 - Si Letterboxd cambia el HTML: descargar páginas nuevas a `__fixtures__/`, correr `npm test` y ajustar `parse.js`.
 

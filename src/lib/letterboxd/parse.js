@@ -19,7 +19,7 @@ export function parseWatchlistPage(html) {
   const profile = {
     username: header.attr("data-person") || null,
     displayName: person.find("h1 a").first().text().trim() || null,
-    avatarUrl: person.find(".avatar img").first().attr("src") || null,
+    avatarUrl: enlargeAvatar(person.find(".avatar img").first().attr("src")),
   };
 
   const films = $("#content [data-item-slug]")
@@ -68,6 +68,13 @@ export function parseFilmPage(html) {
     posterUrl: typeof data.image === "string" ? data.image : null,
     rating: Number.isFinite(rating) ? rating : null,
   };
+}
+
+// La watchlist trae el avatar en 48 px; tanto el CDN de Letterboxd como Gravatar sirven 144 px
+// cambiando el tamaño en la URL (se ve nítido en pantallas de alta densidad).
+function enlargeAvatar(url) {
+  if (!url) return null;
+  return url.replace("-0-48-0-48-crop", "-0-144-0-144-crop").replace(/([?&]size=)48\b/, "$1144");
 }
 
 // "Parasite (2019)" -> { title: "Parasite", year: 2019 }. Sin año -> year null.

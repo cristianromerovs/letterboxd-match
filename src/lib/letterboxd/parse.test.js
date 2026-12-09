@@ -15,7 +15,7 @@ test("watchlist: primera página trae perfil, películas y total de páginas", (
     displayName: "Dave Vis",
     avatarUrl: result.profile.avatarUrl,
   });
-  assert.match(result.profile.avatarUrl, /^https:\/\//);
+  assert.match(result.profile.avatarUrl, /^https:\/\/.*[?&]size=144\b/); // agrandado desde 48 px
   assert.equal(result.totalPages, 22);
   assert.equal(result.films.length, 28);
   assert.deepEqual(result.films[0], {

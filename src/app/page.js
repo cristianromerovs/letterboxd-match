@@ -1,10 +1,21 @@
+import MatchForm from "@/components/MatchForm";
+
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-16 text-center">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Letterboxd Match</h1>
-      <p className="text-base text-zinc-600 sm:text-lg dark:text-zinc-400">
-        Descubre qué películas tienen en común dos watchlists de Letterboxd.
-      </p>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-4 py-12 sm:max-w-lg sm:gap-10 sm:py-20">
+      <header className="text-center">
+        <p className="text-xs font-medium tracking-[0.3em] text-amber-300/80 uppercase">
+          Letterboxd Match
+        </p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          ¿Qué vemos hoy?
+        </h1>
+        <p className="mt-3 text-base text-pretty text-zinc-400 sm:text-lg">
+          Compara dos watchlists de Letterboxd y descubre las películas que ambos quieren ver.
+        </p>
+      </header>
+
+      <MatchForm />
     </main>
   );
 }
